@@ -140,7 +140,7 @@ function decide(i){
 
 // جریمه‌ی درصدی: کل دارایی گرفته می‌شود و مبلغ به بدهی اضافه می‌شود
 function fine(t,pct,cancel){
-  modal(`<h2>جریمه‌ی ${esc(t.n)} (${fa(pct)}٪)</h2><input id="a" type="number" min="0" placeholder="کل دارایی فعلی (به هزار)">`,[['محاسبه و ثبت',()=>{
+  modal(`<h2>جریمه‌ی ${esc(t.n)} (${fa(pct)}٪)</h2><p>${pct===10?'ماموریتش درست حدس زده شد.':'ماموریتش را لو داد.'}</p><input id="a" type="number" min="0" placeholder="کل دارایی فعلی (به هزار)">`,[['محاسبه و ثبت',()=>{
     const v=$('#a').value;if(v===''||+v<0)return false;
     const x=Math.round(+v*pct/100);t.debt+=x;t.pen=pct;save();render();
     next(()=>modal(`<p>${fa(x)} هزار به بدهی ${esc(t.n)} اضافه شد.</p>`,[['باشه']]));
@@ -149,12 +149,12 @@ function fine(t,pct,cancel){
 const act={
   spin,
   see:i=>{const p=S.p[i];if(p.seen||p.st!=='yes')return modal('<p>کارتی برای نمایش نیست یا قبلاً یک بار دیده شده.</p>',[['باشه']]);
-    boss(()=>modal(`<h2>گوشی را به ${esc(p.n)} بده</h2>`,[['کارتم را نشان بده',()=>{next(()=>modal(card(i),[['مخفی کن',()=>{p.seen=1;save();render()}]]))}],['بستن',null,'r']]))},
+    pin(p.n,p.k,()=>boss(()=>modal(`<h2>گوشی را به ${esc(p.n)} بده</h2>`,[['کارتم را نشان بده',()=>{next(()=>modal(card(i),[['مخفی کن',()=>{p.seen=1;save();render()}]]))}],['بستن',null,'r']])))},
   leak:i=>S.p[i].pen?modal('<p>این بازیکن قبلاً جریمه شده است.</p>',[['باشه']]):boss(()=>fine(S.p[i],20,true)),
   guess:i=>{const g=S.p[i];modal(`<h2>حدس ${esc(g.n)}</h2><p>ماموریت چه کسی؟</p><select id="t">${S.p.map((p,j)=>j===i?'':`<option value="${j}">${esc(p.n)}</option>`).join('')}</select>`,[
     ['رهبر بررسی کند',()=>{const j=+$('#t').value,t=S.p[j];next(()=>boss(()=>{
-      const done=ok=>()=>{g.guessed=1;if(!ok)g.debt+=20;save();render();if(ok&&!t.pen)next(()=>fine(t,10))};
-      modal('<p>حدس را بلند بگو. فقط رهبر صفحه را ببیند.</p>'+card(j),[['درست بود',done(1)],['غلط بود',done(0),'r']]);
+      const done=ok=>()=>{g.guessed=1;if(!ok)g.debt+=20;save();render();if(ok&&!t.pen)return next(()=>fine(t,10));next(()=>modal(`<p>${ok?`حدس درست بود، ولی ${esc(t.n)} قبلاً جریمه شده است.`:`حدس غلط بود. ۲۰ هزار به بدهی ${esc(g.n)} (حدس‌زننده) اضافه شد.`}</p>`,[['باشه']]))};
+      modal('<p>حدس را بلند بگو. فقط رهبر صفحه را ببیند.</p>'+card(j),[...(t.st==='yes'?[['درست بود',done(1)]]:[]),['غلط بود',done(0),'r']]);
     }))}],['بستن',null,'r']])},
   debt:i=>{const p=S.p[i],add=s=>()=>{p.debt=Math.max(0,p.debt+s*Math.abs(+$('#d').value||0));save();render()};
     modal(`<h2>بدهی ${esc(p.n)}</h2><input id="d" type="number" placeholder="مبلغ به هزار">`,[['اضافه کن',add(1)],['تسویه کن',add(-1)],['بستن',null,'r']])},
