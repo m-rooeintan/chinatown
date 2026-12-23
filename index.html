@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ماموریت‌های محله‌ی چینی</title>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--red:#7d141b;--dark:#3d0b10;--paper:#f4e3bb;--gold:#e0ac45;--jade:#1d6b53;--ink:#26140e}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--dark) repeating-linear-gradient(90deg,transparent 0 38px,#0002 38px 40px);color:var(--paper);font:16px/1.8 Vazirmatn,Tahoma,sans-serif}
+header{background:repeating-linear-gradient(90deg,var(--red) 0 32px,var(--paper) 32px 64px);height:26px;border-bottom:4px solid var(--gold)}
+main{max-width:460px;margin:auto;padding:12px}
+h1,h2{font-family:Lalezar,Tahoma;font-weight:400;text-align:center;color:var(--gold);margin:8px 0;line-height:1.4}
+h1{font-size:2.1rem}
+.sign{background:var(--paper);color:var(--ink);border:3px solid var(--gold);outline:3px solid var(--red);border-radius:6px;padding:12px;margin:16px 3px}
+.sign h2{color:var(--red)}
+button,input,select{font:inherit;border-radius:6px;padding:8px 12px;border:2px solid var(--gold)}
+input,select{width:100%;margin:4px 0;background:#fff8e6;color:var(--ink)}
+button{background:var(--jade);color:#fff;cursor:pointer;margin:4px 2px;box-shadow:0 4px 0 #0006}
+button.r{background:var(--red)}
+button:disabled{opacity:.4;cursor:default}
+dialog{width:min(94vw,420px);background:var(--red);color:var(--paper);border:4px solid var(--gold);border-radius:10px}
+dialog::backdrop{background:#000c}
+.wrap{position:relative;width:min(100%,320px);aspect-ratio:1;margin:14px auto}
+.wheel{position:absolute;inset:0;border-radius:50%;border:8px solid var(--gold);transition:transform 4s cubic-bezier(.15,.8,.2,1);background:repeating-conic-gradient(var(--jade) 0 45deg,var(--dark) 45deg 90deg)}
+.wheel span{position:absolute;inset:0;text-align:center;padding-top:8%;font-size:.75rem}
+.wrap:before{content:"▼";position:absolute;top:-20px;left:0;right:0;text-align:center;color:var(--paper);font-size:26px;z-index:1}
+label{display:block}label input[type=checkbox]{width:auto;margin-left:8px}
+@media(prefers-reduced-motion:reduce){.wheel{transition:none}}
+</style>
+</head>
+<body>
+<header></header>
+<main id="app"></main>
+<dialog id="dlg"></dialog>
+<script>
+const V={e:50,m:100,h:150};
+// {T}=هدف، {R}=نفر راست، {L}=نفر چپ
+const M=`e|سایه|۲ مغازه‌ات همسایه‌ی مغازه‌های {T} باشد.
+e|مزاحم|یک زمین خالی کنار مغازه‌ی {T} داشته باش.
+e|هم‌صنف|از یکی از انواع کسب‌وکار {T}، تو هم داشته باش.
+e|همه‌جا حاضر|در ۴ محله مغازه داشته باش.
+e|زمین‌خوار|۳ زمین خالی داشته باش.
+e|ریشه‌دار|در یک محله ۴ مغازه داشته باش.
+e|چندپیشه|۴ نوع مغازه داشته باش.
+e|محاصره|در محله‌ی اصلی {T} دو مغازه داشته باش.
+e|اولین قدم|یک کسب‌وکار کامل ۳تایی بساز.
+e|دوستانه|کنار مغازه‌های دو بازیکن مختلف مغازه داشته باش.
+m|سد راه|راه گسترش دو کسب‌وکار ناقص {T} را از یک طرف ببند.
+m|خرابکار|{T} کسب‌وکار کامل ۵ یا ۶تایی نداشته باشد.
+m|رقیب|کسب‌وکار کاملت از {T} بیشتر باشد.
+m|قلمرو|در محله‌ی اصلی {T} بیشتر از خودش مغازه داشته باش.
+m|انحصار محلی|در یک محله از یک نوع فقط تو مغازه داشته باش (حداقل ۳).
+m|راسته‌بازار|۵ مغازه‌ی به‌هم‌چسبیده داشته باش.
+m|دیوار|۳ مغازه یا زمینت همسایه‌ی مال {T} باشد.
+m|دو دکان|۲ کسب‌وکار کامل داشته باش.
+m|تنوع‌طلب|۶ نوع مغازه داشته باش.
+m|ملاک|بیشترین زمین خالی مال تو باشد.
+m|خلوت‌گزین|یک کسب‌وکار کامل بدون همسایه‌ی رقیب داشته باش.
+m|حامی پنهان|{T} حداقل ۲ کسب‌وکار کامل داشته باشد.
+m|تعادل|{T} از {R} مغازه‌ی کمتری داشته باشد.
+m|جهانگرد|در هر ۶ محله زمین یا مغازه داشته باش.
+h|امپراتور|یک کسب‌وکار کامل ۶تایی بساز.
+h|زنجیره‌دار|۳ کسب‌وکار کامل داشته باش.
+h|قفل بازار|کسب‌وکار کاملی از نوعی داشته باش که هیچ‌کس دیگر کاملش را ندارد.
+h|فلج‌کننده|{T} حداکثر یک کسب‌وکار کامل داشته باشد.
+h|غول محله|نصف مغازه‌های یک محله (حداقل ۶) مال تو باشد.
+h|شهر من|بیشترین مغازه را داشته باش.
+h|راسته‌ی بزرگ|۸ مغازه‌ی به‌هم‌چسبیده داشته باش.
+h|برتری مطلق|از {R} و {L} کسب‌وکار کامل بیشتری داشته باش.`.split('\n').map(x=>x.split('|'));
+const $=s=>document.querySelector(s),app=$('#app'),dlg=$('#dlg'),KEY='chinatown-missions';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const fa=n=>n.toLocaleString('fa-IR'),rnd=n=>Math.floor(Math.random()*n);
+let S=null,names=[];
+try{S=JSON.parse(localStorage.getItem(KEY));names=JSON.parse(localStorage.getItem(KEY+'-n'))||[]}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+dlg.oncancel=e=>e.preventDefault();
+
+function modal(html,buttons){
+  dlg.innerHTML=html+'<div id="bs"></div>';
+  buttons.forEach(([t,f,c])=>{const b=document.createElement('button');b.textContent=t;b.className=c||'';b.onclick=()=>{if(f&&f()===false)return;if(f&&f.keep)return;dlg.close()};$('#bs').append(b)});
+  if(!dlg.open)dlg.showModal();
+}
+// بعد از بسته شدن پنجره‌ی قبلی، مرحله‌ی بعد باز می‌شود
+const next=f=>setTimeout(f,50);
+function pin(who,code,ok){
+  modal(`<h2>رمز ${esc(who)}</h2><input id="p" type="password" inputmode="numeric">`,[['تأیید',()=>{if($('#p').value!==code){$('#p').value='';$('#p').placeholder='رمز اشتباه است';return false}next(ok)}],['بستن',null,'r']]);
+}
+const boss=ok=>pin('رهبر بازی',S.leader,ok);
+
+function card(i){
+  const p=S.p[i];if(p.m===null||p.st==='no')return '<div class="sign"><h2>بدون ماموریت</h2></div>';
+  const n=S.p.length,[d,t,x]=M[p.m],who=j=>esc(S.p[j].n);
+  return `<div class="sign"><h2>${t}</h2>${x.replace('{T}',who(p.t)).replace('{R}',who((i+n-1)%n)).replace('{L}',who((i+1)%n))}<br><b>پاداش ${fa(V[d])} هزار، شکست ${fa(-V[d]/2)} هزار</b></div>`;
+}
+
+function setup(){
+  app.innerHTML=`<h1>ماموریت‌های محله‌ی چینی</h1><div class="sign"><p>اسم‌ها را به ترتیب نشستن (ساعت‌گرد) وارد کن. هر نفر رمز خودش را مخفیانه بزند.</p>
+  ${[0,1,2,3,4].map(i=>`<div style="display:flex;gap:6px"><input class="n" placeholder="بازیکن ${fa(i+1)}${i>2?' (اختیاری)':''}" value="${esc(names[i]||'')}"><input class="k" type="password" inputmode="numeric" placeholder="رمز" style="width:35%"></div>`).join('')}
+  <input id="lk" type="password" inputmode="numeric" placeholder="رمز رهبر بازی"><p id="err" role="alert"></p><button id="go">شروع بازی</button></div>`;
+  $('#go').onclick=()=>{
+    const k=[...document.querySelectorAll('.k')],p=[...document.querySelectorAll('.n')].map((e,i)=>({n:e.value.trim(),k:k[i].value,m:null,st:'',pen:0,debt:0})).filter(x=>x.n);
+    if(p.length<3||p.some(x=>!x.k)||!$('#lk').value||new Set(p.map(x=>x.n)).size<p.length)return $('#err').textContent='حداقل ۳ اسم غیرتکراری، رمز هر نفر و رمز رهبر لازم است.';
+    names=p.map(x=>x.n);try{localStorage.setItem(KEY+'-n',JSON.stringify(names))}catch(e){}
+    S={p,leader:$('#lk').value};save();render();
+  };
+}
+
+function render(){
+  if(!S)return setup();
+  if(S.end)return finale();
+  app.innerHTML='<h1>محله‌ی چینی</h1>'+S.p.map((p,i)=>`<div class="sign"><h2>${esc(p.n)}</h2>
+  بدهی: ${fa(p.debt)} هزار${p.pen?`، جریمه: ${fa(p.pen)}٪`:''}<br>
+  <button data-a="spin" data-i="${i}" ${p.st==='yes'||p.st==='no'||(S.lock&&p.m===null)?'disabled':''}>${p.st==='wait'?'تصمیم ماموریت':p.st?'ثبت شد':'چرخاندن گردونه'}</button>
+  <button data-a="see" data-i="${i}" ${p.seen||p.st!=='yes'?'data-x="1"':''}>دیدن کارت با رهبر</button>
+  <button data-a="leak" data-i="${i}" class="r">ماموریتش را لو داد</button>
+  <button data-a="guess" data-i="${i}" class="r" ${p.guessed?'disabled':''}>حدس می‌زنم</button>
+  <button data-a="debt" data-i="${i}">ثبت بدهی</button></div>`).join('')+
+  `<button data-a="lock" ${S.lock?'disabled':''}>پایان ماموریت‌گیری</button> <button data-a="end" class="r">پایان بازی</button>`;
+}
+
+function spin(i){
+  const p=S.p[i];if(p.st==='wait')return decide(i);
+  const used=S.p.map(x=>x.m),pool=M.map((_,j)=>j).filter(j=>!used.includes(j)).sort(()=>Math.random()-.5).slice(0,8),w=rnd(8);
+  modal(`<h2>گردونه‌ی ${esc(p.n)}</h2><p>فقط خودت نگاه کن.</p><div class="wrap"><div class="wheel" id="wh">${pool.map((j,k)=>`<span style="transform:rotate(${k*45+22.5}deg)">${M[j][1]}</span>`).join('')}</div></div>`,[
+   ['بچرخان',Object.assign(()=>{
+    const b=$('#bs');b.innerHTML='';
+    p.m=pool[w];p.st='wait';
+    const others=S.p.map((_,j)=>j).filter(j=>j!==i&&!(M[p.m][1]==='تعادل'&&j===(i+S.p.length-1)%S.p.length));
+    p.t=others[rnd(others.length)];save();
+    $('#wh').style.transform=`rotate(${1800-(w*45+22.5)}deg)`;
+    setTimeout(()=>decide(i),4300);
+   },{keep:1})],['فعلاً نه',null,'r']]);
+}
+function decide(i){
+  const set=v=>()=>{S.p[i].st=v;save();render()};
+  modal(card(i),[['قبول می‌کنم',set('yes')],['رد می‌کنم',set('no'),'r']]);
+}
+
+// جریمه‌ی درصدی: کل دارایی گرفته می‌شود و مبلغ به بدهی اضافه می‌شود
+function fine(t,pct,cancel){
+  modal(`<h2>جریمه‌ی ${esc(t.n)} (${fa(pct)}٪)</h2><input id="a" type="number" min="0" placeholder="کل دارایی فعلی (به هزار)">`,[['محاسبه و ثبت',()=>{
+    const v=$('#a').value;if(v===''||+v<0)return false;
+    const x=Math.round(+v*pct/100);t.debt+=x;t.pen=pct;save();render();
+    next(()=>modal(`<p>${fa(x)} هزار به بدهی ${esc(t.n)} اضافه شد.</p>`,[['باشه']]));
+  }],...(cancel?[['بستن',null,'r']]:[])]);
+}
+const act={
+  spin,
+  see:i=>{const p=S.p[i];if(p.seen||p.st!=='yes')return modal('<p>کارتی برای نمایش نیست یا قبلاً یک بار دیده شده.</p>',[['باشه']]);
+    boss(()=>modal(`<h2>گوشی را به ${esc(p.n)} بده</h2>`,[['کارتم را نشان بده',()=>{next(()=>modal(card(i),[['مخفی کن',()=>{p.seen=1;save();render()}]]))}],['بستن',null,'r']]))},
+  leak:i=>S.p[i].pen?modal('<p>این بازیکن قبلاً جریمه شده است.</p>',[['باشه']]):boss(()=>fine(S.p[i],20,true)),
+  guess:i=>{const g=S.p[i];modal(`<h2>حدس ${esc(g.n)}</h2><p>ماموریت چه کسی؟</p><select id="t">${S.p.map((p,j)=>j===i?'':`<option value="${j}">${esc(p.n)}</option>`).join('')}</select>`,[
+    ['رهبر بررسی کند',()=>{const j=+$('#t').value,t=S.p[j];next(()=>boss(()=>{
+      const done=ok=>()=>{g.guessed=1;if(!ok)g.debt+=20;save();render();if(ok&&!t.pen)next(()=>fine(t,10))};
+      modal('<p>حدس را بلند بگو. فقط رهبر صفحه را ببیند.</p>'+card(j),[['درست بود',done(1)],['غلط بود',done(0),'r']]);
+    }))}],['بستن',null,'r']])},
+  debt:i=>{const p=S.p[i],add=s=>()=>{p.debt=Math.max(0,p.debt+s*Math.abs(+$('#d').value||0));save();render()};
+    modal(`<h2>بدهی ${esc(p.n)}</h2><input id="d" type="number" placeholder="مبلغ به هزار">`,[['اضافه کن',add(1)],['تسویه کن',add(-1)],['بستن',null,'r']])},
+  lock:()=>boss(()=>{S.lock=1;save();render()}),
+  end:()=>boss(()=>{S.end=1;save();render()})
+};
+app.onclick=e=>{const b=e.target.closest('[data-a]');if(b)act[b.dataset.a](+b.dataset.i)};
+
+function finale(){
+  app.innerHTML='<h1>رو کردن کارت‌ها</h1>'+S.p.map((p,i)=>`<div class="sign"><h2>${esc(p.n)}</h2>${card(i)}
+  ${p.st==='yes'?`<label><input type="checkbox" id="ok${i}">ماموریت انجام شد</label>`:''}<input type="number" id="c${i}" placeholder="پول نقد (به هزار)"></div>`).join('')+
+  '<button id="calc">محاسبه‌ی امتیاز</button><div id="res"></div>';
+  $('#calc').onclick=()=>{
+    const r=S.p.map((p,i)=>{const cash=+$('#c'+i).value||0,v=p.st==='yes'?V[M[p.m][0]]:0,b=v&&($('#ok'+i).checked?v:-v/2);
+      return{n:p.n,s:cash+b-p.debt}}).sort((a,b)=>b.s-a.s);
+    $('#res').innerHTML=`<div class="sign"><h2>برنده: ${r.filter(x=>x.s===r[0].s).map(x=>esc(x.n)).join(' و ')}</h2>${r.map(x=>`<div>${esc(x.n)}: <b>${fa(x.s)}</b> هزار</div>`).join('')}<button id="ok" class="r">تأیید رهبر و بازی جدید</button></div>`;
+    $('#ok').onclick=()=>boss(()=>{S=null;try{localStorage.removeItem(KEY)}catch(e){}render()});
+  };
+}
+render();
+</script>
+</body>
+</html>
