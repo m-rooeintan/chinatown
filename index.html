@@ -148,7 +148,7 @@ const boss=ok=>pin('رهبر بازی',S.leader,ok);
 function card(i){
   const p=S.p[i];if(p.m===null||p.st==='no')return '<div class="sign"><h2>بدون ماموریت</h2></div>';
   const n=S.p.length,[d,t,x]=M[p.m],who=j=>esc(S.p[j].n);
-  return `<div class="sign"><h2>${t}</h2>${x.replace('{T}',who(p.t)).replace('{R}',who((i+n-1)%n)).replace('{L}',who((i+1)%n))}<br><b>پاداش ${fa(V[d])} هزار، شکست ${fa(-V[d]/2)} هزار</b></div>`;
+  return `<div class="sign"><h2>${t}</h2>${x.replaceAll('{T}',who(p.t)).replaceAll('{R}',who((i+n-1)%n)).replaceAll('{L}',who((i+1)%n))}<br><b>پاداش ${fa(V[d])} هزار، شکست ${fa(-V[d]/2)} هزار</b></div>`;
 }
 
 const CN=['سفید','سیاه','قرمز','زرد','سبز'];
@@ -163,7 +163,7 @@ sb.onclick=()=>{mute=!mute;lab();try{localStorage.setItem(KEY+'-m',mute?'1':'0')
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 const wins=()=>{try{return JSON.parse(localStorage.getItem(KEY+'-w'))||{}}catch(e){return{}}};
 function list(lv){
-  modal('<h2>ماموریت‌های ممکن</h2><p>«هدف» یک بازیکن تصادفی است.</p>'+[['e','آسون'],['m','متوسط'],['h','سخت']].filter(([k])=>!lv||k===lv).map(([k,n])=>`<h2>${n} (+${fa(V[k])})</h2>`+M.filter(m=>m[0]===k).map(m=>`<p><b>${m[1]}:</b> ${m[2].replace('{T}','هدف').replace('{R}','نفر راست').replace('{L}','نفر چپ')}</p>`).join('')).join(''),[['بستن']]);
+  modal('<h2>ماموریت‌های ممکن</h2><p>«هدف» یک بازیکن تصادفی است.</p>'+[['e','آسون'],['m','متوسط'],['h','سخت']].filter(([k])=>!lv||k===lv).map(([k,n])=>`<h2>${n} (+${fa(V[k])})</h2>`+M.filter(m=>m[0]===k).map(m=>`<p><b>${m[1]}:</b> ${m[2].replaceAll('{T}','هدف').replaceAll('{R}','نفر راست').replaceAll('{L}','نفر چپ')}</p>`).join('')).join(''),[['بستن']]);
 }
 function setup(){
   let colors=[];try{colors=JSON.parse(localStorage.getItem(KEY+'-c'))||[]}catch(e){}
