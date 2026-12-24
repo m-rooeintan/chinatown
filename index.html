@@ -208,7 +208,7 @@ function spin(i){
    },{keep:1})],['فعلاً نه',null,'r']]);
 }
 function decide(i){
-  const set=v=>()=>{if(v==='yes')gong();S.p[i].st=v;save();render()};
+  const set=v=>()=>{gong();S.p[i].st=v;save();render()};
   modal(card(i),[['قبول می‌کنم',set('yes')],['رد می‌کنم',set('no'),'r']]);
 }
 
